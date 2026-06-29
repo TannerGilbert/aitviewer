@@ -42,10 +42,21 @@ class Configuration(object):
                 assert isinstance(conf_obj, DictConfig) or isinstance(conf_obj, dict)
             self._conf.merge_with(conf_obj)
 
+        def _resolve_path(self, path):
+            if not path:
+                return path
+            path = os.path.expanduser(os.path.expandvars(str(path)))
+            if not os.path.isabs(path):
+                aitviewer_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+                path = os.path.join(aitviewer_root, path)
+            return os.path.normpath(path)
+
         def __getattr__(self, item):
             if hasattr(self._conf, item):
                 # Some attributes of the config are converted to torch objects automatically.
-                if item == "device":
+                if item == "smplx_models":
+                    return self._resolve_path(self._conf.get(item))
+                elif item == "device":
                     return torch.device(self._conf.get("device", "cuda:0") if self._gpu_available else "cpu")
                 elif item == "f_precision":
                     return getattr(torch, "float{}".format(self._conf.get("f_precision", 32)))
